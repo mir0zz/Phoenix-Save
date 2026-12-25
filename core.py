@@ -255,13 +255,48 @@ class DownloadTask:
                 raise DownloadError("no video info")
             self._log(f"title: {info.title}")
 
+            # === РЕЖИМ «ТОЛЬКО АУДИО» ===
+            if dl_audio:
+                self._st(TaskState.DOWNLOADING)
+                self._log("Режим: только аудио (MP3)")
+
+                out_template = str(outdir / "%(title)s.%(ext)s")
+                stage = "Скачивание аудио..."
+                rc, _, err = self._stream_cmd(
+                    self.engine.ytdl_cmd([
+                        "-x", "--audio-format", "mp3", "--audio-quality", "0",
+                        "-o", out_template, url
+                    ]),
+                    prog_range=(0.05, 0.95),
+                    prog_stage=stage
+                )
+                if rc != 0:
+                    if "cookies" in err.lower() and self.engine.cookies:
+                        self._log("cookies failed, retry without...")
+                        rc, _, err = self._stream_cmd(
+                            [str(self.engine.ytdlp), "-x", "--audio-format", "mp3",
+                             "--audio-quality", "0", "-o", out_template, url],
+                            prog_range=(0.05, 0.95),
+                            prog_stage=stage
+                        )
+                    if rc != 0:
+                        raise DownloadError(f"audio dl failed: {err[:500]}")
+
+                self._cleanup()
+                self._emit_prog(1.0, "Готово")
+                self._st(TaskState.DONE)
+                if self.on_done:
+                    self.on_done(True, "done")
+                return
+
+            # === ОБЫЧНЫЙ РЕЖИМ: ВИДЕО (+ АУДИО) ===
             vfmt = self._pick_video(info, max_height)
             if not vfmt:
                 raise DownloadError("no video format")
             self._log(f"video: {vfmt.display}")
 
-            vid_range = (0.05, 0.62) if dl_audio else (0.05, 0.90)
-            conv_range = (0.62, 0.76) if dl_audio else (0.90, 0.98)
+            vid_range = (0.05, 0.62)
+            conv_range = (0.62, 0.76)
 
             self._st(TaskState.DOWNLOADING)
             vfile = self._dl_video(url, vfmt.format_id, outdir, prog_range=vid_range)
@@ -279,12 +314,13 @@ class DownloadTask:
                 else:
                     self._log("conv failed, using original")
 
-            if dl_audio:
-                a_start = 0.76 if converted else 0.62
-                self._handle_audio(
-                    url, info, vfile, merge, pref, sel_audio, outdir, tempdir,
-                    audio_range=(a_start, 0.90), merge_range=(0.90, 0.98)
-                )
+            # Всегда обрабатываем аудио для видео-режима (склейка или отдельно)
+            a_start = 0.76 if converted else 0.62
+            self._handle_audio(
+                url, info, vfile, merge, pref, sel_audio, outdir, tempdir,
+                audio_range=(a_start, 0.90),
+                merge_range=(0.90, 0.98)
+            )
 
             self._cleanup()
             self._emit_prog(1.0, "Готово")
@@ -397,7 +433,7 @@ class DownloadTask:
         stage = "Скачивание видео..."
         rc, _, err = self._stream_cmd(
             self.engine.ytdl_cmd([
-                "-f", fmt, "-o", str(outdir / "%(id)s.%(ext)s"), url
+                "-f", fmt, "-o", str(outdir / "%(title).180s.%(ext)s"), url
             ]),
             prog_range=prog_range, prog_stage=stage
         )
@@ -406,7 +442,7 @@ class DownloadTask:
                 self._log("cookies failed, retry without...")
                 rc, _, err = self._stream_cmd(
                     [str(self.engine.ytdlp), "-f", fmt,
-                     "-o", str(outdir / "%(id)s.%(ext)s"), url],
+                     "-o", str(outdir / "%(title).180s.%(ext)s"), url],
                     prog_range=prog_range, prog_stage=stage
                 )
             if rc != 0:
