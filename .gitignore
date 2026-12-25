@@ -221,3 +221,20 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# === Phoenix Save local files ===
+settings.json
+history.json
+.temp/
+vlc/
+vlc_temp.zip
+yt-dlp.exe
+yt-dlp
+ffmpeg/
+build/
+dist/
+*.spec
+__pycache__/
+*.pyc
+# mpv binaries
+mpv/

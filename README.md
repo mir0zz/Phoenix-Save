@@ -1,2 +1,25 @@
-# Phoenix-Save
-Modern GUI downloader &amp; preview editor for YouTube, TikTok and Pinterest (CustomTkinter + yt-dlp + ffmpeg + VLC)
+# Phoenix Save
+
+Современный загрузчик видео и редактор нарезки для YouTube, TikTok и Pinterest.
+
+## Возможности
+- Скачивание видео и аудио через `yt-dlp` + `ffmpeg`
+- Выбор качества: auto / 1080p / 720p / 480p / 360p
+- Зелёная полоса прогресса с процентами и этапами (скачивание / конвертация / склейка)
+- Встроенный предпросмотр и нарезка роликов на сегменты (VLC)
+- История загрузок, обход bot-check через cookies
+- Проверка обновлений при запуске
+- Автосборка Windows-релиза через GitHub Actions
+
+## Скачать готовую версию
+Перейди в раздел **Releases** и скачай `PhoenixSave-Windows.zip`.
+Распакуй архив и запусти `PhoenixSave.exe`.
+
+> VLC для встроенного редактора скачивается автоматически при первом открытии предпросмотра.
+
+## Запуск из исходников
+1. Установи Python 3.10+
+2. Выполни:
+   ```bash
+   pip install -r requirements.txt
+   python main.py
