@@ -42,23 +42,25 @@ jobs:
       - name: Build with PyInstaller
         shell: pwsh
         run: |
-          pyinstaller main.py `
-            --noconfirm `
-            --onedir `
-            --windowed `
-            --noupx `
-            --name "PhoenixSave" `
-            --version-file version_info.txt `
-            --add-data "ffmpeg;ffmpeg" `
-            --add-data "yt-dlp.exe;." `
-            --add-data "preview_editor.py;." `
-            --add-data "deno.exe;."
-            --hidden-import preview_editor `
-            --hidden-import vlc `
-            --hidden-import tkinter `
-            --hidden-import tkinter.messagebox `
-            --hidden-import packaging
-
+          $args = @(
+            'main.py',
+            '--noconfirm',
+            '--onedir',
+            '--windowed',
+            '--noupx',
+            '--name', 'PhoenixSave',
+            '--version-file', 'version_info.txt',
+            '--add-data', 'ffmpeg;ffmpeg',
+            '--add-data', 'yt-dlp.exe;.',
+            '--add-data', 'deno.exe;.',
+            '--add-data', 'preview_editor.py;.',
+            '--hidden-import', 'preview_editor',
+            '--hidden-import', 'vlc',
+            '--hidden-import', 'tkinter',
+            '--hidden-import', 'tkinter.messagebox',
+            '--hidden-import', 'packaging'
+          )
+          pyinstaller @args
       - name: Zip build
         shell: pwsh
         run: |
