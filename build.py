@@ -1,7 +1,3 @@
-"""Build script for Phoenix Save using PyInstaller."""
-
-import PyInstaller.__main__
-
 PyInstaller.__main__.run([
     'main.py',
     '--noconfirm',
@@ -26,5 +22,6 @@ PyInstaller.__main__.run([
     '--hidden-import', 'packaging',
     '--add-data', 'ffmpeg;ffmpeg',
     '--add-data', 'yt-dlp.exe;.',
+    '--add-data', 'deno.exe;.',
     '--add-data', 'preview_editor.py;.',
 ])

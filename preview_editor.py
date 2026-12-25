@@ -104,6 +104,13 @@ def find_ffmpeg() -> Optional[str]:
             return str(Path(p).parent)
     return None
 
+def find_deno() -> Optional[str]:
+    app_dir = get_app_dir()
+    embedded = get_embedded_dir()
+    for p in [app_dir / "deno.exe", embedded / "deno.exe", embedded / "deno"]:
+        if p.exists():
+            return str(p)
+    return shutil.which("deno") or shutil.which("deno.exe")
 
 _url_cache: Dict[str, tuple] = {}
 _cache_lock = threading.Lock()
@@ -135,8 +142,12 @@ def get_direct_url(url: str, cookie_args: Optional[List[str]] = None) -> Tuple[O
         return cached, None, None
 
     try:
+        deno = find_deno()
+        cmd = [ytdlp, *(cookie_args or []), "-g", "--no-warnings", "--dump-json", "--no-download", url]
+        if deno:
+            cmd[1:1] = ["--js-runtimes", f"deno:{deno}"]
         result = subprocess.run(
-            [ytdlp, *(cookie_args or []), "-g", "--no-warnings", "--dump-json", "--no-download", url],
+            cmd,
             capture_output=True, text=True, timeout=30,
             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)
         )
@@ -878,8 +889,12 @@ class SegmentEditor:
             update_status(base_msg + " | starting...")
 
             try:
-                dl_cmd = [
-                    ytdlp, *(self.cookie_args or []),
+                deno = find_deno()
+                dl_cmd = [ytdlp]
+                if deno:
+                    dl_cmd += ["--js-runtimes", f"deno:{deno}"]
+                dl_cmd += [
+                    *(self.cookie_args or []),
                     "--no-cache-dir", "--ffmpeg-location", ffmpeg_dir,
                     "--download-sections", section, "-o", out_template,
                     "--force-keyframes-at-cuts", "--no-warnings",

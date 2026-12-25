@@ -592,6 +592,7 @@ class DownloadEngine:
         self.ffmpeg_dir = self._find_ffmpeg_dir(ffmpeg)
         self.ffmpeg = self._find_exe("ffmpeg")
         self.ffprobe = self._find_exe("ffprobe")
+        self.deno = self._find_deno()
         self.cookies = cookies
 
     def _search_dirs(self) -> List[Path]:
@@ -651,7 +652,22 @@ class DownloadEngine:
             if any((d / e).exists() for e in ["ffmpeg.exe", "ffmpeg"]):
                 return d
         return None
-
+    
+    def _find_deno(self) -> Optional[Path]:
+        search_paths = [
+            get_app_dir() / "deno.exe",
+            *(get_embedded_dir() / n for n in ["deno.exe", "deno"]),
+            *(d / n for d in self._search_dirs() for n in ["deno.exe", "deno"]),
+        ]
+        for path in search_paths:
+            if path.exists():
+                return path
+        for n in ["deno", "deno.exe"]:
+            f = shutil.which(n)
+            if f:
+                return Path(f)
+        return None
+    
     def _find_exe(self, name: str) -> Path:
         dirs = []
         if self.ffmpeg_dir:
@@ -803,6 +819,8 @@ class DownloadEngine:
         cmd += self._cookie_args()
         if self.ffmpeg_dir:
             cmd += ["--ffmpeg-location", str(self.ffmpeg_dir)]
+        if self.deno:
+            cmd += ["--js-runtimes", f"deno:{self.deno}"]
         return cmd + args
 
     def codec(self, path: Path) -> Optional[str]:
