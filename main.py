@@ -783,29 +783,29 @@ class App:
                 pass
         threading.Thread(target=worker, daemon=True).start()
 
-        def _check_updates_bg(self):
-            """Фоновая проверка обновлений через GitHub Releases."""
-            def worker():
-                try:
-                    import urllib.request, json
-                    from packaging import version
+    def _check_updates_bg(self):
+        """Фоновая проверка обновлений через GitHub Releases."""
+        def worker():
+            try:
+                import urllib.request, json
+                from packaging import version
 
-                    url = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
-                    req = urllib.request.Request(
-                        url, headers={"User-Agent": f"PhoenixSave/{APP_VERSION}"}
+                url = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
+                req = urllib.request.Request(
+                    url, headers={"User-Agent": f"PhoenixSave/{APP_VERSION}"}
+                )
+                with urllib.request.urlopen(req, timeout=8) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+
+                latest = (data.get("tag_name") or "").lstrip("v")
+                if latest and version.parse(latest) > version.parse(APP_VERSION):
+                    html_url = data.get(
+                        "html_url",
+                        f"https://github.com/{GITHUB_REPO}/releases/latest"
                     )
-                    with urllib.request.urlopen(req, timeout=8) as resp:
-                        data = json.loads(resp.read().decode("utf-8"))
-
-                    latest = (data.get("tag_name") or "").lstrip("v")
-                    if latest and version.parse(latest) > version.parse(APP_VERSION):
-                        html_url = data.get(
-                            "html_url",
-                            f"https://github.com/{GITHUB_REPO}/releases/latest"
-                        )
-                        self.root.after(0, lambda: self._notify_update(latest, html_url))
-                except Exception:
-                    pass
+                    self.root.after(0, lambda: self._notify_update(latest, html_url))
+            except Exception:
+                pass
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -816,17 +816,6 @@ class App:
         ):
             import webbrowser
             webbrowser.open(url)
-    
-    def _update_ytdlp(self):
-        self.status_label.configure(text="Обновление yt-dlp...", text_color=T.WARNING)
-        def worker():
-            try:
-                engine = DownloadEngine(cookies=None)
-                ok, msg = engine.update_ytdlp()
-                self.root.after(0, lambda: self._update_done(ok, msg))
-            except Exception as e:
-                self.root.after(0, lambda: self._update_done(False, str(e)))
-        threading.Thread(target=worker, daemon=True).start()
 
     def _update_done(self, ok, msg):
         self._log(f"yt-dlp update: {msg}")
