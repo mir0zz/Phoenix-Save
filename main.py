@@ -817,6 +817,17 @@ class App:
             import webbrowser
             webbrowser.open(url)
 
+    def _update_ytdlp(self):
+        self.status_label.configure(text="Обновление yt-dlp...", text_color=T.WARNING)
+        def worker():
+            try:
+                engine = DownloadEngine(cookies=None)
+                ok, msg = engine.update_ytdlp()
+                self.root.after(0, lambda: self._update_done(ok, msg))
+            except Exception as e:
+                self.root.after(0, lambda: self._update_done(False, str(e)))
+        threading.Thread(target=worker, daemon=True).start()
+
     def _update_done(self, ok, msg):
         self._log(f"yt-dlp update: {msg}")
         if ok:
